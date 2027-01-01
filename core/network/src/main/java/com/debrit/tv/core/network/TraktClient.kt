@@ -83,7 +83,7 @@ class TraktClient(
     }
 
     suspend fun scrobble(
-        action: String, // "start", "pause", "stop"
+        action: String,
         requestPayload: TraktScrobbleRequest
     ): Result<TraktScrobbleResponse> = withContext(Dispatchers.IO) {
         runCatching {
