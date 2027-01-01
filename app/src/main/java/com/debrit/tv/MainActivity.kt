@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import com.debrit.tv.player.PlayerActivity
 import com.debrit.tv.ui.DebrITHomeScreen
 import com.debrit.tv.ui.HomeViewModel
+import com.debrit.tv.ui.details.DetailsViewModel
 import com.debrit.tv.ui.settings.SettingsViewModel
 
 @UnstableApi
@@ -18,10 +19,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val homeViewModel = remember { HomeViewModel(applicationContext) }
             val settingsViewModel = remember { SettingsViewModel(applicationContext) }
+            val detailsViewModel = remember { DetailsViewModel(applicationContext) }
 
             DebrITHomeScreen(
                 homeViewModel = homeViewModel,
                 settingsViewModel = settingsViewModel,
+                detailsViewModel = detailsViewModel,
                 onPlayItem = { item ->
                     homeViewModel.resolveAndPlay(
                         item = item,
@@ -41,8 +44,16 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 },
-                onOpenDetails = { item ->
-                    Toast.makeText(this, "Detalles: ${item.name}", Toast.LENGTH_SHORT).show()
+                onPlayResolvedStream = { meta, resolved ->
+                    val intent = PlayerActivity.createIntent(
+                        context = this,
+                        title = meta.name,
+                        type = meta.type,
+                        id = meta.id,
+                        streamUrl = resolved.directUrl,
+                        year = meta.releaseInfo?.toIntOrNull()
+                    )
+                    startActivity(intent)
                 }
             )
         }
