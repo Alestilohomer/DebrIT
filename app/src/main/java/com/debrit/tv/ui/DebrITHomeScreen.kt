@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,7 +64,7 @@ private data class NavEntry(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun DebrITHomeScreen(
-    uiState: HomeUiState,
+    uiState: SectionUiState,
     onSelectSection: (DebrITSection) -> Unit,
     onPlayClick: (MetaPreview) -> Unit,
     onDetailsClick: (MetaPreview) -> Unit,
@@ -77,29 +78,26 @@ fun DebrITHomeScreen(
             NavEntry(DebrITSection.MOVIES, "Películas", Icons.Rounded.Movie),
             NavEntry(DebrITSection.SERIES, "Series", Icons.Rounded.Tv),
             NavEntry(DebrITSection.KIDS, "Infantil", Icons.Rounded.ChildCare),
-            NavEntry(DebrITSection.MUSIC, "Música", Icons.Rounded.LibraryMusic)
+            NavEntry(DebrITSection.MUSIC, "Música", Icons.Rounded.LibraryMusic),
+            NavEntry(DebrITSection.DOCS, "Documentales", Icons.Rounded.VideoLibrary)
         )
     }
 
-    val fallbackHero = remember {
-        MetaPreview(
-            id = "preview-dune-2",
-            type = "movie",
-            name = "Dune: Parte Dos",
-            releaseInfo = "2024",
-            description = "Paul Atreides se une a los Fremen para emprender una guerra de venganza contra los conspiradores que destruyeron a su familia."
-        )
+    val demoState = remember(uiState.section) {
+        DemoCatalogProvider.buildSection(uiState.section)
     }
 
-    val firstShelfItem = uiState.shelves.firstOrNull()?.items?.firstOrNull()
-    var featuredItem by remember(uiState.selectedSection, firstShelfItem?.id) {
-        mutableStateOf(uiState.featuredItem ?: firstShelfItem ?: fallbackHero)
+    val effectiveShelves = if (uiState.shelves.isNotEmpty()) uiState.shelves else demoState.shelves
+    val firstShelfItem = effectiveShelves.firstOrNull()?.items?.firstOrNull()
+
+    var featuredItem by remember(uiState.section, firstShelfItem?.id) {
+        mutableStateOf(uiState.featuredItem ?: firstShelfItem ?: demoState.featuredItem)
     }
 
     LaunchedEffect(uiState.featuredItem, firstShelfItem) {
         if (uiState.featuredItem != null) {
             featuredItem = uiState.featuredItem
-        } else if (firstShelfItem != null && featuredItem.id == fallbackHero.id) {
+        } else if (firstShelfItem != null) {
             featuredItem = firstShelfItem
         }
     }
@@ -128,9 +126,9 @@ fun DebrITHomeScreen(
                 }
             }
 
-            if (uiState.shelves.isNotEmpty()) {
+            if (effectiveShelves.isNotEmpty()) {
                 items(
-                    items = uiState.shelves,
+                    items = effectiveShelves,
                     key = { it.id }
                 ) { shelf ->
                     CatalogRow(
@@ -141,54 +139,20 @@ fun DebrITHomeScreen(
                     )
                 }
             } else {
-                item(key = "preview_shelf") {
-                    val previewItems = remember {
-                        listOf(
-                            fallbackHero,
-                            MetaPreview(
-                                id = "preview-interstellar",
-                                type = "movie",
-                                name = "Interstellar",
-                                releaseInfo = "2014"
-                            ),
-                            MetaPreview(
-                                id = "preview-blade-runner",
-                                type = "movie",
-                                name = "Blade Runner 2049",
-                                releaseInfo = "2017"
-                            ),
-                            MetaPreview(
-                                id = "preview-severance",
-                                type = "series",
-                                name = "Severance",
-                                releaseInfo = "2022"
-                            )
-                        )
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CatalogRow(
-                            title = "Vista previa",
-                            items = previewItems,
-                            onItemClick = onDetailsClick,
-                            onItemFocused = { focused -> featuredItem = focused }
-                        )
-                        Text(
-                            text = uiState.statusMessage
-                                ?: "Mostrando vista previa. Añade tus addons JSON o vincula Trakt en Ajustes.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF9AA5B8),
-                            modifier = Modifier.padding(horizontal = 28.dp)
-                        )
-                    }
+                item(key = "empty_section_hint") {
+                    Text(
+                        text = "Sin elementos en esta sección. Configura tus addons JSON o Trakt en Ajustes.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF9AA5B8),
+                        modifier = Modifier.padding(horizontal = 28.dp)
+                    )
                 }
             }
         }
 
-        // Rail lateral estrecho y flotante estilo cine
         CinemaSideRail(
             entries = navEntries,
-            selectedSection = uiState.selectedSection,
+            selectedSection = uiState.section,
             expanded = railExpanded,
             onExpandChange = { railExpanded = it },
             onSelectSection = onSelectSection,
@@ -242,7 +206,7 @@ private fun CinemaSideRail(
             RailActionRow(
                 icon = Icons.Rounded.Search,
                 label = "Buscar",
-                selected = false,
+                selected = selectedSection == DebrITSection.SEARCH,
                 expanded = expanded,
                 onExpandChange = onExpandChange,
                 onClick = onOpenSearch
@@ -265,7 +229,7 @@ private fun CinemaSideRail(
         RailActionRow(
             icon = Icons.Rounded.Settings,
             label = "Ajustes",
-            selected = false,
+            selected = selectedSection == DebrITSection.SETTINGS,
             expanded = expanded,
             onExpandChange = onExpandChange,
             onClick = onOpenSettings
