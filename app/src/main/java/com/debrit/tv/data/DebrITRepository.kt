@@ -7,10 +7,6 @@ import com.debrit.tv.core.model.DebrITSection
 import com.debrit.tv.core.model.MetaPreview
 import com.debrit.tv.core.model.StreamItem
 import com.debrit.tv.core.network.AllDebridClient
-import com.debrit.tv.core.network.CatalogEnricher
-import com.debrit.tv.core.network.SectionMapper
-import com.debrit.tv.core.network.StremioAddonClient
-import com.debrit.tv.core.network.TmdbClient
 import com.debrit.tv.core.network.TraktClient
 import com.debrit.tv.core.network.TraktCredentials
 import com.debrit.tv.ui.CatalogShelf
@@ -27,20 +23,13 @@ data class ResolvedStreamCandidate(
 class DebrITRepository(
     context: Context,
     private val settingsStore: DebrITSettingsStore = DebrITSettingsStore(context.applicationContext),
-    private val addonClient: StremioAddonClient = StremioAddonClient(),
+    private val addonClient: AddonJsonClient = AddonJsonClient(),
     private val database: DebrITDatabase = DebrITDatabase.getInstance(context.applicationContext)
 ) {
     private val addonDao = database.addonSourceDao()
 
-    private val tmdbClient = TmdbClient(
-        apiKeyProvider = { settingsStore.load().tmdbApiKey },
-        preferredLanguage = "es-ES"
-    )
-
-    private val enricher = CatalogEnricher(
-        tmdbClient = tmdbClient,
-        maxConcurrency = 4,
-        cacheSize = 250
+    private val enricher = TmdbEnricher(
+        apiKeyProvider = { settingsStore.load().tmdbApiKey }
     )
 
     private val allDebridClient = AllDebridClient(
@@ -52,7 +41,6 @@ class DebrITRepository(
         val dbAddons = addonDao.getEnabled()
         if (dbAddons.isNotEmpty()) return@withContext dbAddons
 
-        // Compatibilidad con el campo único heredado de settingsStore
         val legacyInput = settingsStore.load().addonInput.trim()
         if (legacyInput.isEmpty()) return@withContext emptyList()
 
@@ -78,7 +66,6 @@ class DebrITRepository(
             val settings = settingsStore.load()
             val shelves = mutableListOf<CatalogShelf>()
 
-            // En Inicio añadimos primero el carrusel real de "Seguir viendo" de Trakt si está vinculado
             if (section == DebrITSection.HOME) {
                 loadTraktContinueWatchingShelf(settings)?.let { traktShelf ->
                     shelves += traktShelf
@@ -105,23 +92,23 @@ class DebrITRepository(
                 }
 
                 for (catalogDef in matchingCatalogs) {
-                    val catalogRes = addonClient.fetchCatalog(
+                    val metas = addonClient.fetchCatalog(
                         addonBaseUrl = baseUrl,
                         type = catalogDef.type,
                         catalogId = catalogDef.id
                     ).getOrNull() ?: continue
 
                     val enriched = if (settings.tmdbApiKey.isNotBlank()) {
-                        enricher.enrichCatalog(catalogRes)
+                        enricher.enrichCatalog(metas)
                     } else {
-                        catalogRes
+                        metas
                     }
 
-                    if (enriched.metas.isNotEmpty()) {
+                    if (enriched.isNotEmpty()) {
                         shelves += CatalogShelf(
                             id = "${addon.id}_${catalogDef.type}_${catalogDef.id}",
                             title = "${catalogDef.name} (${addon.name})",
-                            items = enriched.metas
+                            items = enriched
                         )
                     }
                 }
@@ -221,13 +208,13 @@ class DebrITRepository(
                         .removeSuffix("/")
                         .removeSuffix("/manifest.json")
 
-                    val streamResponse = addonClient.fetchStreams(
+                    val streams = addonClient.fetchStreams(
                         addonBaseUrl = baseUrl,
                         type = item.type,
                         itemId = item.id
                     ).getOrNull() ?: continue
 
-                    for (stream in streamResponse.streams.take(6)) {
+                    for (stream in streams.take(6)) {
                         val resolved = resolveSingleStream(
                             stream = stream,
                             addonName = addon.name,
