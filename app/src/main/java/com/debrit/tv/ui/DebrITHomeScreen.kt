@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,6 +48,8 @@ import com.debrit.tv.ui.components.CatalogRow
 import com.debrit.tv.ui.components.HeroBanner
 import com.debrit.tv.ui.details.DebrITDetailsScreen
 import com.debrit.tv.ui.details.DetailsViewModel
+import com.debrit.tv.ui.search.DebrITSearchScreen
+import com.debrit.tv.ui.search.SearchViewModel
 import com.debrit.tv.ui.settings.DebrITSettingsScreen
 import com.debrit.tv.ui.settings.SettingsViewModel
 
@@ -59,6 +62,9 @@ fun DebrITHomeScreen(
     onPlayItem: (MetaPreview) -> Unit,
     onPlayResolvedStream: (MetaPreview, ResolvedStreamCandidate) -> Unit
 ) {
+    val context = LocalContext.current
+    val searchViewModel = remember(context) { SearchViewModel(context) }
+
     var selectedSection by remember { mutableStateOf(DebrITSection.HOME) }
     var activeDetailsItem by remember { mutableStateOf<MetaPreview?>(null) }
     var focusedHeroItem by remember(selectedSection) { mutableStateOf(homeViewModel.featuredItem) }
@@ -108,9 +114,10 @@ fun DebrITHomeScreen(
             ) {
                 when (selectedSection) {
                     DebrITSection.SETTINGS -> DebrITSettingsScreen(viewModel = settingsViewModel)
-                    DebrITSection.SEARCH -> PlaceholderSectionPage(
-                        title = "Buscar",
-                        subtitle = "Búsqueda unificada sobre tus catálogos JSON y TMDb."
+                    DebrITSection.SEARCH -> DebrITSearchScreen(
+                        viewModel = searchViewModel,
+                        onOpenDetails = { activeDetailsItem = it },
+                        onPlayDirect = onPlayItem
                     )
                     else -> {
                         LazyColumn(
@@ -202,32 +209,6 @@ private fun NavigationRailSidebar(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PlaceholderSectionPage(
-    title: String,
-    subtitle: String
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(40.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = title,
-            color = Color.White,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = subtitle,
-            color = Color(0xFFB0B7C3),
-            fontSize = 16.sp,
-            lineHeight = 24.sp
-        )
     }
 }
 
