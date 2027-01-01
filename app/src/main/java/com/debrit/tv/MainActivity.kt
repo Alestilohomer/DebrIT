@@ -42,6 +42,10 @@ private enum class AppRoute {
     SETTINGS
 }
 
+private const val EXTRA_STREAM_URL = "stream_url"
+private const val EXTRA_TITLE = "title"
+private const val EXTRA_STREAM_LABEL = "stream_label"
+
 class MainActivity : ComponentActivity() {
 
     @OptIn(ExperimentalTvMaterial3Api::class)
@@ -101,9 +105,9 @@ class MainActivity : ComponentActivity() {
 
             val launchPlayer: (MetaPreview, String, String) -> Unit = { item, url, label ->
                 val intent = Intent(this, PlayerActivity::class.java).apply {
-                    putExtra(PlayerActivity.EXTRA_STREAM_URL, url)
-                    putExtra(PlayerActivity.EXTRA_TITLE, item.name)
-                    putExtra(PlayerActivity.EXTRA_STREAM_LABEL, label)
+                    putExtra(EXTRA_STREAM_URL, url)
+                    putExtra(EXTRA_TITLE, item.name)
+                    putExtra(EXTRA_STREAM_LABEL, label)
                 }
                 startActivity(intent)
             }
