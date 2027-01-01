@@ -22,4 +22,5 @@ dependencies {
     implementation(libs.coroutines.android)
     api(libs.media3.exoplayer)
     api(libs.media3.ui)
+    implementation("androidx.media3:media3-datasource:1.5.1")
 }
