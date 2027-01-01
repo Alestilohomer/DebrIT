@@ -6,13 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.debrit.tv.core.database.AddonSourceEntity
 import com.debrit.tv.core.database.DebrITDatabase
-import com.debrit.tv.core.network.StremioAddonClient
 import com.debrit.tv.core.network.TraktClient
 import com.debrit.tv.core.network.TraktCredentials
 import com.debrit.tv.core.network.TraktDeviceCodeResponse
 import com.debrit.tv.core.network.TraktPollResult
 import com.debrit.tv.core.player.DolbyVisionMode
 import com.debrit.tv.core.player.PlayerEngineMode
+import com.debrit.tv.data.AddonJsonClient
 import com.debrit.tv.data.DebrITSettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +27,7 @@ class SettingsViewModel(
 ) {
     private val store = DebrITSettingsStore(context.applicationContext)
     private val addonDao = DebrITDatabase.getInstance(context.applicationContext).addonSourceDao()
-    private val addonClient = StremioAddonClient()
+    private val addonClient = AddonJsonClient()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var pollingJob: Job? = null
 
