@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -32,6 +33,7 @@ import com.debrit.tv.ui.details.DetailsViewModel
 import com.debrit.tv.ui.search.DebrITSearchScreen
 import com.debrit.tv.ui.search.SearchViewModel
 import com.debrit.tv.ui.settings.DebrITSettingsScreen
+import com.debrit.tv.ui.settings.SettingsViewModel
 
 private enum class AppRoute {
     HOME,
@@ -75,6 +77,7 @@ class MainActivity : ComponentActivity() {
 
             val detailsViewModel = remember { DetailsViewModel(appContext) }
             val searchViewModel = remember { SearchViewModel(appContext) }
+            val settingsViewModel = remember { SettingsViewModel(appContext) }
 
             var currentSection by remember { mutableStateOf(DebrITSection.HOME) }
             var currentRoute by remember { mutableStateOf(AppRoute.HOME) }
@@ -82,6 +85,18 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(currentSection) {
                 homeViewModel.loadSection(currentSection)
+            }
+
+            val returnToHome: () -> Unit = {
+                currentRoute = AppRoute.HOME
+                if (currentSection == DebrITSection.SETTINGS || currentSection == DebrITSection.SEARCH) {
+                    currentSection = DebrITSection.HOME
+                }
+                homeViewModel.loadSection(currentSection)
+            }
+
+            BackHandler(enabled = currentRoute != AppRoute.HOME) {
+                returnToHome()
             }
 
             val launchPlayer: (MetaPreview, String, String) -> Unit = { item, url, label ->
@@ -138,7 +153,7 @@ class MainActivity : ComponentActivity() {
                                 DebrITDetailsScreen(
                                     item = item,
                                     viewModel = detailsViewModel,
-                                    onBack = { currentRoute = AppRoute.HOME },
+                                    onBack = returnToHome,
                                     onPlayStream = { meta, candidate ->
                                         launchPlayer(meta, candidate.directUrl, candidate.label)
                                     }
@@ -159,10 +174,7 @@ class MainActivity : ComponentActivity() {
 
                         AppRoute.SETTINGS -> {
                             DebrITSettingsScreen(
-                                onBack = {
-                                    currentRoute = AppRoute.HOME
-                                    homeViewModel.loadSection(currentSection)
-                                }
+                                viewModel = settingsViewModel
                             )
                         }
                     }
