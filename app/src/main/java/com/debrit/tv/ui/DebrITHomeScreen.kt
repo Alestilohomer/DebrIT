@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,16 +50,22 @@ import com.debrit.tv.ui.settings.SettingsViewModel
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun DebrITHomeScreen(
+    homeViewModel: HomeViewModel,
     settingsViewModel: SettingsViewModel,
     onPlayItem: (MetaPreview) -> Unit,
     onOpenDetails: (MetaPreview) -> Unit
 ) {
     var selectedSection by remember { mutableStateOf(DebrITSection.HOME) }
-    val sectionState = remember(selectedSection) {
-        DemoCatalogProvider.buildSection(selectedSection)
+    var focusedHeroItem by remember(selectedSection) { mutableStateOf(homeViewModel.featuredItem) }
+
+    LaunchedEffect(selectedSection) {
+        homeViewModel.loadSection(selectedSection)
     }
-    var focusedHeroItem by remember(selectedSection) {
-        mutableStateOf(sectionState.featuredItem)
+
+    LaunchedEffect(homeViewModel.featuredItem) {
+        if (focusedHeroItem == null || selectedSection != DebrITSection.HOME) {
+            focusedHeroItem = homeViewModel.featuredItem
+        }
     }
 
     Surface(modifier = Modifier.fillMaxSize()) {
@@ -91,14 +98,25 @@ fun DebrITHomeScreen(
                         ) {
                             item(key = "hero_${selectedSection.route}", contentType = "hero") {
                                 HeroBanner(
-                                    item = focusedHeroItem,
+                                    item = focusedHeroItem ?: homeViewModel.featuredItem,
                                     onPlayClick = onPlayItem,
                                     onDetailsClick = onOpenDetails
                                 )
                             }
 
+                            homeViewModel.statusMessage?.let { msg ->
+                                item(key = "status_${selectedSection.route}") {
+                                    Text(
+                                        text = msg,
+                                        color = Color(0xFF8AA4D6),
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.padding(horizontal = 32.dp)
+                                    )
+                                }
+                            }
+
                             items(
-                                items = sectionState.shelves,
+                                items = homeViewModel.shelves,
                                 key = { "${selectedSection.route}_${it.id}" },
                                 contentType = { "catalog_row" }
                             ) { shelf ->
