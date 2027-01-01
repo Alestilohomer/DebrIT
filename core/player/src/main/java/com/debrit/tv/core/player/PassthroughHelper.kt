@@ -11,15 +11,14 @@ object PassthroughHelper {
 
     fun inspectCapabilities(context: Context): AudioPassthroughReport {
         val capabilities = AudioCapabilities.getCapabilities(context)
-        val encodings = capabilities.supportedEncodings
 
         return AudioPassthroughReport(
-            supportsAc3 = encodings.contains(AudioFormat.ENCODING_AC3),
-            supportsEac3 = encodings.contains(AudioFormat.ENCODING_E_AC3),
-            supportsEac3JocAtmos = encodings.contains(AudioFormat.ENCODING_E_AC3_JOC),
-            supportsTrueHd = encodings.contains(AudioFormat.ENCODING_DOLBY_TRUEHD),
-            supportsDts = encodings.contains(AudioFormat.ENCODING_DTS),
-            supportsDtsHd = encodings.contains(AudioFormat.ENCODING_DTS_HD)
+            supportsAc3 = capabilities.supportsEncoding(AudioFormat.ENCODING_AC3),
+            supportsEac3 = capabilities.supportsEncoding(AudioFormat.ENCODING_E_AC3),
+            supportsEac3JocAtmos = capabilities.supportsEncoding(AudioFormat.ENCODING_E_AC3_JOC),
+            supportsTrueHd = capabilities.supportsEncoding(AudioFormat.ENCODING_DOLBY_TRUEHD),
+            supportsDts = capabilities.supportsEncoding(AudioFormat.ENCODING_DTS),
+            supportsDtsHd = capabilities.supportsEncoding(AudioFormat.ENCODING_DTS_HD)
         )
     }
 
