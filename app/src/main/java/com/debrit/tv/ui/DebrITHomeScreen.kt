@@ -42,8 +42,11 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.debrit.tv.core.model.DebrITSection
 import com.debrit.tv.core.model.MetaPreview
+import com.debrit.tv.data.ResolvedStreamCandidate
 import com.debrit.tv.ui.components.CatalogRow
 import com.debrit.tv.ui.components.HeroBanner
+import com.debrit.tv.ui.details.DebrITDetailsScreen
+import com.debrit.tv.ui.details.DetailsViewModel
 import com.debrit.tv.ui.settings.DebrITSettingsScreen
 import com.debrit.tv.ui.settings.SettingsViewModel
 
@@ -52,13 +55,16 @@ import com.debrit.tv.ui.settings.SettingsViewModel
 fun DebrITHomeScreen(
     homeViewModel: HomeViewModel,
     settingsViewModel: SettingsViewModel,
+    detailsViewModel: DetailsViewModel,
     onPlayItem: (MetaPreview) -> Unit,
-    onOpenDetails: (MetaPreview) -> Unit
+    onPlayResolvedStream: (MetaPreview, ResolvedStreamCandidate) -> Unit
 ) {
     var selectedSection by remember { mutableStateOf(DebrITSection.HOME) }
+    var activeDetailsItem by remember { mutableStateOf<MetaPreview?>(null) }
     var focusedHeroItem by remember(selectedSection) { mutableStateOf(homeViewModel.featuredItem) }
 
     LaunchedEffect(selectedSection) {
+        activeDetailsItem = null
         homeViewModel.loadSection(selectedSection)
     }
 
@@ -69,6 +75,22 @@ fun DebrITHomeScreen(
     }
 
     Surface(modifier = Modifier.fillMaxSize()) {
+        val currentDetails = activeDetailsItem
+        if (currentDetails != null) {
+            DebrITDetailsScreen(
+                item = currentDetails,
+                viewModel = detailsViewModel,
+                onBack = {
+                    detailsViewModel.clear()
+                    activeDetailsItem = null
+                },
+                onPlayStream = { meta, stream ->
+                    onPlayResolvedStream(meta, stream)
+                }
+            )
+            return@Surface
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -100,7 +122,7 @@ fun DebrITHomeScreen(
                                 HeroBanner(
                                     item = focusedHeroItem ?: homeViewModel.featuredItem,
                                     onPlayClick = onPlayItem,
-                                    onDetailsClick = onOpenDetails
+                                    onDetailsClick = { activeDetailsItem = it }
                                 )
                             }
 
@@ -123,7 +145,7 @@ fun DebrITHomeScreen(
                                 CatalogRow(
                                     shelf = shelf,
                                     onItemFocused = { focusedHeroItem = it },
-                                    onItemClick = onOpenDetails
+                                    onItemClick = { activeDetailsItem = it }
                                 )
                             }
                         }
