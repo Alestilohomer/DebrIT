@@ -64,7 +64,11 @@ private data class NavEntry(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun DebrITHomeScreen(
-    uiState: SectionUiState,
+    selectedSection: DebrITSection,
+    shelves: List<CatalogShelf>,
+    featuredItem: MetaPreview?,
+    statusMessage: String?,
+    isLoading: Boolean,
     onSelectSection: (DebrITSection) -> Unit,
     onPlayClick: (MetaPreview) -> Unit,
     onDetailsClick: (MetaPreview) -> Unit,
@@ -83,22 +87,22 @@ fun DebrITHomeScreen(
         )
     }
 
-    val demoState = remember(uiState.section) {
-        DemoCatalogProvider.buildSection(uiState.section)
+    val demoState = remember(selectedSection) {
+        DemoCatalogProvider.buildSection(selectedSection)
     }
 
-    val effectiveShelves = if (uiState.shelves.isNotEmpty()) uiState.shelves else demoState.shelves
+    val effectiveShelves = if (shelves.isNotEmpty()) shelves else demoState.shelves
     val firstShelfItem = effectiveShelves.firstOrNull()?.items?.firstOrNull()
 
-    var featuredItem by remember(uiState.section, firstShelfItem?.id) {
-        mutableStateOf(uiState.featuredItem ?: firstShelfItem ?: demoState.featuredItem)
+    var activeHero by remember(selectedSection, firstShelfItem?.id) {
+        mutableStateOf(featuredItem ?: firstShelfItem ?: demoState.featuredItem)
     }
 
-    LaunchedEffect(uiState.featuredItem, firstShelfItem) {
-        if (uiState.featuredItem != null) {
-            featuredItem = uiState.featuredItem
+    LaunchedEffect(featuredItem, firstShelfItem) {
+        if (featuredItem != null) {
+            activeHero = featuredItem
         } else if (firstShelfItem != null) {
-            featuredItem = firstShelfItem
+            activeHero = firstShelfItem
         }
     }
 
@@ -117,7 +121,7 @@ fun DebrITHomeScreen(
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             item(key = "hero_banner") {
-                featuredItem?.let { hero ->
+                activeHero?.let { hero ->
                     HeroBanner(
                         item = hero,
                         onPlayClick = onPlayClick,
@@ -135,14 +139,17 @@ fun DebrITHomeScreen(
                         title = shelf.title,
                         items = shelf.items,
                         onItemClick = onDetailsClick,
-                        onItemFocused = { focused -> featuredItem = focused }
+                        onItemFocused = { focused -> activeHero = focused }
                     )
                 }
-            } else {
-                item(key = "empty_section_hint") {
+            }
+
+            val message = statusMessage ?: if (isLoading) "Cargando catálogos..." else null
+            if (!message.isNullOrBlank()) {
+                item(key = "status_message") {
                     Text(
-                        text = "Sin elementos en esta sección. Configura tus addons JSON o Trakt en Ajustes.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFF9AA5B8),
                         modifier = Modifier.padding(horizontal = 28.dp)
                     )
@@ -152,7 +159,7 @@ fun DebrITHomeScreen(
 
         CinemaSideRail(
             entries = navEntries,
-            selectedSection = uiState.section,
+            selectedSection = selectedSection,
             expanded = railExpanded,
             onExpandChange = { railExpanded = it },
             onSelectSection = onSelectSection,
