@@ -17,11 +17,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
+import com.debrit.tv.core.database.AddonSourceEntity
 import com.debrit.tv.core.player.DolbyVisionMode
 import com.debrit.tv.core.player.PlayerEngineMode
 
@@ -59,25 +61,36 @@ fun DebrITSettingsScreen(
         }
 
         item {
-            SettingsCard(title = "Fuentes JSON (Stremio / Nuvio)") {
+            SettingsCard(title = "Fuentes JSON (Múltiples addons Stremio / Nuvio)") {
                 TvInputField(
-                    label = "URL de manifest.json o JSON pegado",
+                    label = "Añadir URL de manifest.json o JSON pegado",
                     value = state.addonInput,
                     onValueChange = viewModel::updateAddonInput
                 )
-                if (state.addonName.isNotBlank()) {
-                    Text(
-                        text = "Activo: ${state.addonName}",
-                        color = Color(0xFF9DE0AD),
-                        fontSize = 13.sp
-                    )
-                }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = viewModel::validateAndSaveAddon) {
-                        Text("Validar y guardar JSON")
+                    Button(onClick = viewModel::validateAndAddAddon) {
+                        Text("Añadir addon")
                     }
                     Button(onClick = viewModel::saveAllSettings) {
-                        Text("Guardar")
+                        Text("Guardar ajustes")
+                    }
+                }
+
+                if (viewModel.addons.isEmpty()) {
+                    Text(
+                        text = "Aún no hay addons guardados en la base de datos.",
+                        color = Color(0xFF9AA5B8),
+                        fontSize = 13.sp
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        viewModel.addons.forEach { addon ->
+                            AddonSourceRow(
+                                addon = addon,
+                                onToggle = { viewModel.toggleAddonEnabled(addon) },
+                                onDelete = { viewModel.deleteAddon(addon) }
+                            )
+                        }
                     }
                 }
             }
@@ -116,7 +129,7 @@ fun DebrITSettingsScreen(
 
                 val isLinked = state.traktAccessToken.isNotBlank()
                 Text(
-                    text = if (isLinked) "Estado: Vinculado" else "Estado: No vinculado",
+                    text = if (isLinked) "Estado: Vinculado (Seguir viendo activo en Inicio)" else "Estado: No vinculado",
                     color = if (isLinked) Color(0xFF9DE0AD) else Color(0xFFB0B7C3),
                     fontSize = 13.sp
                 )
@@ -195,6 +208,53 @@ fun DebrITSettingsScreen(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun AddonSourceRow(
+    addon: AddonSourceEntity,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF0C0F16))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = addon.name,
+                color = if (addon.isEnabled) Color.White else Color(0xFF7B8599),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = addon.manifestUrl.ifBlank { "JSON local (${addon.id})" },
+                color = Color(0xFF8AA4D6),
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onToggle) {
+                Text(if (addon.isEnabled) "Activo" else "Pausado")
+            }
+            Button(onClick = onDelete) {
+                Text("Borrar")
             }
         }
     }
