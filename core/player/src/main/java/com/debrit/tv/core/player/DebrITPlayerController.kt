@@ -8,11 +8,11 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.datasource.DefaultHttpDataSource
 
 @UnstableApi
 class DebrITPlayerController(
@@ -29,7 +29,6 @@ class DebrITPlayerController(
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(30_000)
-            .setDefaultRequestProperties(config.headersIfAny())
 
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
@@ -103,6 +102,4 @@ class DebrITPlayerController(
         exoPlayer = null
         displayModeController.restoreOriginalMode()
     }
-
-    private fun PlaybackConfig.headersIfAny(): Map<String, String> = emptyMap()
 }
