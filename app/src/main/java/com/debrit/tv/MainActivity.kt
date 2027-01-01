@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.media3.common.util.UnstableApi
 import com.debrit.tv.player.PlayerActivity
 import com.debrit.tv.ui.DebrITHomeScreen
+import com.debrit.tv.ui.HomeViewModel
 import com.debrit.tv.ui.settings.SettingsViewModel
 
 @UnstableApi
@@ -15,20 +16,30 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            val homeViewModel = remember { HomeViewModel(applicationContext) }
             val settingsViewModel = remember { SettingsViewModel(applicationContext) }
+
             DebrITHomeScreen(
+                homeViewModel = homeViewModel,
                 settingsViewModel = settingsViewModel,
                 onPlayItem = { item ->
-                    val demoStream = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
-                    val intent = PlayerActivity.createIntent(
-                        context = this,
-                        title = item.name,
-                        type = item.type,
-                        id = item.id,
-                        streamUrl = demoStream,
-                        year = item.releaseInfo?.toIntOrNull()
+                    homeViewModel.resolveAndPlay(
+                        item = item,
+                        onStreamReady = { meta, resolved ->
+                            val intent = PlayerActivity.createIntent(
+                                context = this,
+                                title = meta.name,
+                                type = meta.type,
+                                id = meta.id,
+                                streamUrl = resolved.directUrl,
+                                year = meta.releaseInfo?.toIntOrNull()
+                            )
+                            startActivity(intent)
+                        },
+                        onError = { msg ->
+                            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                        }
                     )
-                    startActivity(intent)
                 },
                 onOpenDetails = { item ->
                     Toast.makeText(this, "Detalles: ${item.name}", Toast.LENGTH_SHORT).show()
