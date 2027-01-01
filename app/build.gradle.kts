@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -16,12 +17,6 @@ android {
         versionName = "0.1.0"
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-        }
-    }
-
     buildFeatures {
         compose = true
     }
@@ -30,6 +25,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
     kotlinOptions {
         jvmTarget = "17"
     }
@@ -37,8 +33,8 @@ android {
 
 dependencies {
     implementation(project(":core:model"))
-    implementation(project(":core:network"))
     implementation(project(":core:database"))
+    implementation(project(":core:network"))
     implementation(project(":core:player"))
 
     implementation(libs.androidx.core.ktx)
@@ -47,10 +43,17 @@ dependencies {
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
-    implementation(libs.compose.foundation)
     implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.foundation)
     implementation(libs.compose.material.icons)
     implementation(libs.tv.material)
+
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
+
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.coroutines.android)
 
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
