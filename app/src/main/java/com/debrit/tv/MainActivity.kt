@@ -30,6 +30,7 @@ import com.debrit.tv.ui.HomeViewModel
 import com.debrit.tv.ui.details.DebrITDetailsScreen
 import com.debrit.tv.ui.details.DetailsViewModel
 import com.debrit.tv.ui.search.DebrITSearchScreen
+import com.debrit.tv.ui.search.SearchViewModel
 import com.debrit.tv.ui.settings.DebrITSettingsScreen
 
 private enum class AppRoute {
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val detailsViewModel = remember { DetailsViewModel(appContext) }
+            val searchViewModel = remember { SearchViewModel(appContext) }
 
             var currentSection by remember { mutableStateOf(DebrITSection.HOME) }
             var currentRoute by remember { mutableStateOf(AppRoute.HOME) }
@@ -146,11 +148,12 @@ class MainActivity : ComponentActivity() {
 
                         AppRoute.SEARCH -> {
                             DebrITSearchScreen(
-                                onBack = { currentRoute = AppRoute.HOME },
-                                onSelectItem = { item ->
+                                viewModel = searchViewModel,
+                                onOpenDetails = { item ->
                                     selectedItem = item
                                     currentRoute = AppRoute.DETAILS
-                                }
+                                },
+                                onPlayDirect = playItem
                             )
                         }
 
