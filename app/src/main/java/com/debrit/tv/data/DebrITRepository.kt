@@ -74,8 +74,9 @@ class DebrITRepository(
 
             val addons = getEnabledAddons()
             for (addon in addons) {
-                val manifestResult = if (!addon.rawManifestJson.isNullOrBlank()) {
-                    addonClient.parseManifestFromJson(addon.rawManifestJson)
+                val rawJson = addon.rawManifestJson
+                val manifestResult = if (!rawJson.isNullOrBlank()) {
+                    addonClient.parseManifestFromJson(rawJson)
                 } else {
                     addonClient.fetchManifest(addon.manifestUrl)
                 }
