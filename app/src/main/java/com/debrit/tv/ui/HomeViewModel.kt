@@ -39,16 +39,15 @@ class HomeViewModel(context: Context) {
             isLoading = true
             statusMessage = null
 
-            val fallbackState = DemoCatalogProvider.buildSection(section)
-            shelves = fallbackState.shelves
-            featuredItem = fallbackState.featuredItem
-
             val liveShelves = repository.loadShelvesForSection(section)
             if (liveShelves.isNotEmpty()) {
                 shelves = liveShelves
                 featuredItem = liveShelves.firstOrNull()?.items?.firstOrNull()
             } else {
-                statusMessage = "Mostrando vista previa. Configura tu JSON de addon en Ajustes."
+                val fallbackState = DemoCatalogProvider.buildSection(section)
+                shelves = fallbackState.shelves
+                featuredItem = fallbackState.featuredItem
+                statusMessage = "Mostrando vista previa. Añade tus addons JSON o vincula Trakt en Ajustes."
             }
             isLoading = false
         }
