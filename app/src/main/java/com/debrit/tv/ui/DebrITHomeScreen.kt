@@ -43,10 +43,13 @@ import com.debrit.tv.core.model.DebrITSection
 import com.debrit.tv.core.model.MetaPreview
 import com.debrit.tv.ui.components.CatalogRow
 import com.debrit.tv.ui.components.HeroBanner
+import com.debrit.tv.ui.settings.DebrITSettingsScreen
+import com.debrit.tv.ui.settings.SettingsViewModel
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun DebrITHomeScreen(
+    settingsViewModel: SettingsViewModel,
     onPlayItem: (MetaPreview) -> Unit,
     onOpenDetails: (MetaPreview) -> Unit
 ) {
@@ -75,13 +78,10 @@ fun DebrITHomeScreen(
                     .fillMaxHeight()
             ) {
                 when (selectedSection) {
-                    DebrITSection.SETTINGS -> PlaceholderSectionPage(
-                        title = "Ajustes",
-                        subtitle = "Aquí irán: URL/JSON de addons Stremio/Nuvio, API Key de TMDb, AllDebrid, login Trakt (device code), AFR y modo de reproductor (Media3 / Kodi)."
-                    )
+                    DebrITSection.SETTINGS -> DebrITSettingsScreen(viewModel = settingsViewModel)
                     DebrITSection.SEARCH -> PlaceholderSectionPage(
                         title = "Buscar",
-                        subtitle = "Aquí irá la búsqueda unificada en tus catálogos JSON y TMDb."
+                        subtitle = "Búsqueda unificada sobre tus catálogos JSON y TMDb."
                     )
                     else -> {
                         LazyColumn(
