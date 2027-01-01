@@ -28,6 +28,7 @@ import com.debrit.tv.player.PlayerActivity
 import com.debrit.tv.ui.DebrITHomeScreen
 import com.debrit.tv.ui.HomeViewModel
 import com.debrit.tv.ui.details.DebrITDetailsScreen
+import com.debrit.tv.ui.details.DetailsViewModel
 import com.debrit.tv.ui.search.DebrITSearchScreen
 import com.debrit.tv.ui.settings.DebrITSettingsScreen
 
@@ -52,7 +53,8 @@ class MainActivity : ComponentActivity() {
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
 
-        val homeViewModel = HomeViewModel(applicationContext)
+        val appContext = applicationContext
+        val homeViewModel = HomeViewModel(appContext)
 
         setContent {
             val tvDarkScheme = remember {
@@ -69,6 +71,8 @@ class MainActivity : ComponentActivity() {
                     onSurfaceVariant = Color(0xFFC7CEDB)
                 )
             }
+
+            val detailsViewModel = remember { DetailsViewModel(appContext) }
 
             var currentSection by remember { mutableStateOf(DebrITSection.HOME) }
             var currentRoute by remember { mutableStateOf(AppRoute.HOME) }
@@ -131,9 +135,10 @@ class MainActivity : ComponentActivity() {
                             selectedItem?.let { item ->
                                 DebrITDetailsScreen(
                                     item = item,
+                                    viewModel = detailsViewModel,
                                     onBack = { currentRoute = AppRoute.HOME },
-                                    onPlayStream = { url, label ->
-                                        launchPlayer(item, url, label)
+                                    onPlayStream = { meta, candidate ->
+                                        launchPlayer(meta, candidate.directUrl, candidate.label)
                                     }
                                 )
                             } ?: run { currentRoute = AppRoute.HOME }
